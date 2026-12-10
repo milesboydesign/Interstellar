@@ -1,3 +1,4 @@
 {
-  "$schema": "https://encore.dev/schemas/app.schema.json"
+  "$schema": "https://encore.dev/schemas/app.schema.json",
+  "id": "my-app-2qr2"
 }
