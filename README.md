@@ -83,6 +83,15 @@ npm i
 npm run start
 ```
 
+### Encore Cloud
+
+This repository is configured as an Encore service. Run it locally with
+`encore run`, and open the development dashboard with `encore dashboard`.
+
+To link this checkout to the existing Encore Cloud app and deploy the current
+branch, run `encore platform link --attach my-app-2qr2`, then push the branch
+with `git push encore <branch>`.
+
 ### Updating
 
 ```bash

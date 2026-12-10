@@ -4,3 +4,11 @@ node_modules
 .hintrc
 .gitpod.yml 
 .env
+
+# Encore
+/.encore/*
+!/.encore/migration/
+/dist
+secrets.user.toml
+secrets.test.user.toml
+*.user.config.*

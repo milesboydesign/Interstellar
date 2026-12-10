@@ -4,7 +4,7 @@
   "type": "module",
   "engines": {
     "npm": ">=7.0.0",
-    "node": ">=16.0.0"
+    "node": "^20.19.0 || >=22.12.0"
   },
   "scripts": {
     "start": "node index.js",
@@ -15,6 +15,7 @@
   "author": "InterstellarNetwork",
   "license": "GPL-3.0-or-later",
   "dependencies": {
+    "@encore.dev/sdk": "2.0.6",
     "@mercuryworkshop/bare-mux": "^2.1.8",
     "@mercuryworkshop/epoxy-transport": "2.1.28",
     "@mercuryworkshop/scramjet": "^1.0.2",

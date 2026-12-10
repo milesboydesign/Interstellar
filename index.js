@@ -1,14 +1,17 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import { listenAddr, start } from "@encore.dev/sdk";
+import { onShutdown } from "@encore.dev/sdk/shutdown";
+import { instrumentHTTP } from "@encore.dev/sdk/tracing/node";
+import bareMuxNode from "@mercuryworkshop/bare-mux/node";
+import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { createBareServer } from "@nebula-services/bare-server-node";
 import chalk from "chalk";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import basicAuth from "express-basic-auth";
-import bareMuxNode from "@mercuryworkshop/bare-mux/node";
-import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import mime from "mime";
 import fetch from "node-fetch";
 // import { setupMasqr } from "./Masqr.js";
@@ -28,7 +31,6 @@ const epoxyDistPath = path.join(
   "epoxy-transport",
   "dist",
 );
-const PORT = process.env.PORT || 8080;
 const cache = new Map();
 const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // Cache for 30 Days
 
@@ -144,13 +146,16 @@ app.use((err, req, res, next) => {
   res.status(500).sendFile(path.join(__dirname, "static", "404.html"));
 });
 
-server.on("request", (req, res) => {
-  if (bareServer.shouldRoute(req)) {
-    bareServer.routeRequest(req, res);
-  } else {
-    app(req, res);
-  }
-});
+server.on(
+  "request",
+  instrumentHTTP((req, res) => {
+    if (bareServer.shouldRoute(req)) {
+      bareServer.routeRequest(req, res);
+    } else {
+      app(req, res);
+    }
+  }),
+);
 
 server.on("upgrade", (req, socket, head) => {
   if (bareServer.shouldRoute(req)) {
@@ -161,7 +166,18 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 server.on("listening", () => {
-  console.log(chalk.green(`🌍 Server is running on http://localhost:${PORT}`));
+  console.log(chalk.green(`🌍 Server is running on http://localhost:${listenAddress.port}`));
 });
 
-server.listen({ port: PORT });
+const listenAddress = new URL(`http://${listenAddr()}`);
+await start();
+onShutdown(
+  () =>
+    new Promise((resolve, reject) => {
+      server.close(error => {
+        if (error) reject(error);
+        else resolve();
+      });
+    }),
+);
+server.listen(Number(listenAddress.port), listenAddress.hostname.replace(/^\[|\]$/g, ""));
