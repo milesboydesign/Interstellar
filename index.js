@@ -1,9 +1,6 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-import { listenAddr, start } from "@encore.dev/sdk";
-import { onShutdown } from "@encore.dev/sdk/shutdown";
-import { instrumentHTTP } from "@encore.dev/sdk/tracing/node";
 import bareMuxNode from "@mercuryworkshop/bare-mux/node";
 import { server as wisp } from "@mercuryworkshop/wisp-js/server";
 import { createBareServer } from "@nebula-services/bare-server-node";
@@ -146,16 +143,13 @@ app.use((err, req, res, next) => {
   res.status(500).sendFile(path.join(__dirname, "static", "404.html"));
 });
 
-server.on(
-  "request",
-  instrumentHTTP((req, res) => {
-    if (bareServer.shouldRoute(req)) {
-      bareServer.routeRequest(req, res);
-    } else {
-      app(req, res);
-    }
-  }),
-);
+server.on("request", (req, res) => {
+  if (bareServer.shouldRoute(req)) {
+    bareServer.routeRequest(req, res);
+  } else {
+    app(req, res);
+  }
+});
 
 server.on("upgrade", (req, socket, head) => {
   if (bareServer.shouldRoute(req)) {
@@ -166,18 +160,22 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 server.on("listening", () => {
-  console.log(chalk.green(`🌍 Server is running on http://localhost:${listenAddress.port}`));
+  const address = server.address();
+  if (address && typeof address !== "string") {
+    console.log(chalk.green(`🌍 Server is running on http://localhost:${address.port}`));
+  }
 });
 
-const listenAddress = new URL(`http://${listenAddr()}`);
-await start();
-onShutdown(
-  () =>
-    new Promise((resolve, reject) => {
-      server.close(error => {
-        if (error) reject(error);
-        else resolve();
-      });
-    }),
-);
-server.listen(Number(listenAddress.port), listenAddress.hostname.replace(/^\[|\]$/g, ""));
+const port = Number(process.env.PORT ?? 3000);
+const shutdown = () => {
+  server.close(error => {
+    if (error) {
+      console.error("Error closing server:", error);
+      process.exitCode = 1;
+    }
+  });
+};
+
+process.once("SIGINT", shutdown);
+process.once("SIGTERM", shutdown);
+server.listen(port);
